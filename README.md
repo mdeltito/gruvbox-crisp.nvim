@@ -3,7 +3,8 @@
 A Neovim port of the **Gruvbox Crisp Highest Contrast** theme for
 [Zed](https://github.com/comphy-lab/comphy-zed-themes): gruvbox's bright accents
 on a pure black background with white text. It also includes matching themes for
-[Rex](https://www.superlogical.com/rex) (or Ghostty) and the fish shell.
+[Rex](https://www.superlogical.com/rex) (or Ghostty), the fish shell and
+[glow](https://github.com/charmbracelet/glow).
 
 It is built on [gruvbox.nvim](https://github.com/ellisonleao/gruvbox.nvim). The
 gruvbox palette is swapped for Zed's backgrounds and greys, and every highlight
@@ -54,6 +55,7 @@ The files in `extras/` are generated from the same palette as the Neovim theme.
 | Rex (iOS) | same file | Settings > Themes > Custom Themes > import, or paste the file's contents |
 | Ghostty | same file | Copy it to `~/.config/ghostty/themes/`, then set `theme = Gruvbox Crisp Highest Contrast` |
 | fish ≥ 3.4 | `extras/fish/gruvbox-crisp-highest-contrast.theme` | Copy it to `~/.config/fish/themes/`, then add `fish_config theme choose gruvbox-crisp-highest-contrast` to `config.fish` |
+| glow | `extras/glow/gruvbox-crisp-highest-contrast.json` | `glow -s path/to/gruvbox-crisp-highest-contrast.json`, or set `style:` to that path in glow's config file (`glow config` opens it) |
 
 ## How the port works
 
@@ -62,6 +64,10 @@ The files in `extras/` are generated from the same palette as the Neovim theme.
   blended onto the background they appear on.
 - Zed uses font weights from 400 to 700, but terminals only have normal and bold.
   Weight 700 is bold; everything lighter is normal.
+- glow draws code blocks with 256 colors only (chroma's `terminal256` formatter,
+  which glow doesn't let you change), so code colors are approximate there. Blue
+  and aqua look the same in glow code blocks. Everything else in glow uses the
+  exact colors.
 - Zed has no equivalent for some things, such as statusline mode colors, shell flags
   and fish prompt segments. Those use Zed's accent colors, and each choice is
   commented where it is made.

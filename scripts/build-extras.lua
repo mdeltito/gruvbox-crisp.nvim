@@ -1,4 +1,4 @@
--- Generate extras/ (Rex/Ghostty and fish themes) from lua/gruvbox_crisp/init.lua,
+-- Generate extras/ (Rex/Ghostty, fish and glow themes) from lua/gruvbox_crisp/init.lua,
 -- the same palette the Neovim colorscheme uses.
 --
 -- Run from the repository root:
@@ -116,9 +116,137 @@ local function fish()
   return lines
 end
 
+-- glow ----------------------------------------------------------------------------
+-- A glamour style (https://github.com/charmbracelet/glamour, styles/dark.json is the
+-- layout reference). JSON has no comments, so each color's source is noted here: the
+-- Neovim highlight group it matches in colors/, then the Zed key.
+--
+-- glow renders code blocks with chroma's "terminal256" formatter (glamour's default;
+-- glow has no option to change it), so the chroma colors below are shown as their
+-- nearest xterm-256 color. Blue and aqua both land on 108. Everything outside code
+-- blocks is drawn in exact truecolor.
+--
+-- Styles are written as ordered { key, value } lists so the output is stable.
+local function glow()
+  local border = blend(c.fg, 0x30, c.bg) -- border #FFFFFF30
+  local function fg(hex, extra)
+    local s = { { "color", hex } }
+    for _, kv in ipairs(extra or {}) do
+      s[#s + 1] = kv
+    end
+    return s
+  end
+  local B, I, U = { "bold", true }, { "italic", true }, { "underline", true }
+
+  local chroma = {
+    { "text", fg(c.fg) }, -- Normal: text
+    { "error", fg(c.red, { { "background_color", blend(c.red, 0x30, c.bg) } }) }, -- error, error.background
+    { "comment", fg(c.comment, { I }) }, -- Comment: syntax.comment
+    { "comment_preproc", fg(c.orange) }, -- PreProc: syntax.preproc
+    { "keyword", fg(c.red, { B }) }, -- Keyword: syntax.keyword (700)
+    { "keyword_reserved", fg(c.red, { B }) }, -- Keyword
+    { "keyword_namespace", fg(c.red, { B }) }, -- Include -> Keyword
+    { "keyword_type", fg(c.yellow) }, -- Type: syntax.type
+    { "operator", fg(c.aqua) }, -- Operator: syntax.operator
+    { "punctuation", fg(c.variable) }, -- Delimiter: syntax.punctuation
+    { "name", fg(c.variable) }, -- @variable: syntax.variable
+    { "name_builtin", fg(c.green) }, -- @function.builtin -> Function: syntax.function
+    { "name_tag", fg(c.aqua) }, -- Tag: syntax.tag
+    { "name_attribute", fg(c.yellow) }, -- @tag.attribute: syntax.attribute
+    { "name_class", fg(c.yellow) }, -- Type: syntax.type
+    { "name_constant", fg(c.purple) }, -- Constant: syntax.constant
+    { "name_decorator", fg(c.yellow) }, -- @attribute: syntax.attribute
+    { "name_exception", fg(c.yellow) }, -- Type: syntax.type
+    { "name_function", fg(c.green) }, -- Function: syntax.function
+    { "name_other", fg(c.variable) }, -- @variable: syntax.variable
+    { "literal_number", fg(c.purple) }, -- Number: syntax.number
+    { "literal_string", fg(c.green) }, -- String: syntax.string
+    { "literal_string_escape", fg(c.orange) }, -- SpecialChar: syntax.string.escape
+    { "generic_deleted", fg(c.red) }, -- diffRemoved: version_control.deleted
+    { "generic_emph", { I } },
+    { "generic_inserted", fg(c.green) }, -- diffAdded: version_control.added
+    { "generic_strong", { B } },
+    { "generic_subheading", fg(c.blue) }, -- diffLine (hunk header)
+    -- No "background" entry: chroma's terminal256 formatter never paints it.
+  }
+
+  local style = {
+    { "document", {
+      { "block_prefix", "\n" },
+      { "block_suffix", "\n" },
+      { "color", c.fg }, -- Normal: text
+      { "margin", 2 },
+    } },
+    { "block_quote", fg(c.muted, { { "indent", 1 }, { "indent_token", "│ " } }) }, -- text.muted
+    { "paragraph", {} },
+    { "list", { { "level_indent", 2 } } },
+    { "heading", fg(c.yellow, { { "block_suffix", "\n" }, B }) }, -- Title: syntax.title (700)
+    -- h1 is drawn as a badge in the colors of IncSearch (element.active)
+    { "h1", {
+      { "prefix", " " },
+      { "suffix", " " },
+      { "color", c.bg },
+      { "background_color", c.yellow },
+      B,
+    } },
+    { "h2", { { "prefix", "## " } } },
+    { "h3", { { "prefix", "### " } } },
+    { "h4", { { "prefix", "#### " } } },
+    { "h5", { { "prefix", "##### " } } },
+    { "h6", { { "prefix", "###### " } } },
+    { "text", {} },
+    { "strikethrough", { { "crossed_out", true } } },
+    { "emph", fg(c.purple, { I }) }, -- @markup.italic: syntax.emphasis
+    { "strong", fg(c.purple, { B }) }, -- @markup.strong: syntax.emphasis.strong (700)
+    { "hr", fg(border, { { "format", "\n--------\n" } }) }, -- WinSeparator: border
+    { "item", { { "block_prefix", "• " } } },
+    { "enumeration", { { "block_prefix", ". " } } },
+    { "task", { { "ticked", "[✓] " }, { "unticked", "[ ] " } } },
+    { "link", fg(c.blue, { U }) }, -- @markup.link.url: syntax.link_uri
+    { "link_text", fg(c.blue, { B }) }, -- @markup.link.label: syntax.link_text
+    { "image", fg(c.blue, { U }) }, -- @markup.link.url: syntax.link_uri
+    { "image_text", fg(c.comment, { { "format", "Image: {{.text}} →" } }) }, -- Comment: syntax.comment
+    -- @markup.raw -> String: syntax.string, on editor.active_line.background
+    { "code", fg(c.green, { { "prefix", " " }, { "suffix", " " }, { "background_color", c.active_line } }) },
+    { "code_block", fg(c.fg, { { "margin", 2 }, { "chroma", chroma } }) },
+    { "table", {} },
+    { "definition_list", {} },
+    { "definition_term", {} },
+    { "definition_description", { { "block_prefix", "\n🠶 " } } },
+    { "html_block", {} },
+    { "html_span", {} },
+  }
+
+  -- Minimal ordered JSON writer for the { key, value } lists above.
+  local lines = {}
+  local function emit(pairs_, indent, key, last)
+    local pad = ("  "):rep(indent)
+    local open = key and ("%s%s: {"):format(pad, vim.json.encode(key)) or (pad .. "{")
+    local comma = last and "" or ","
+    if #pairs_ == 0 then
+      lines[#lines + 1] = open .. "}" .. comma
+      return
+    end
+    lines[#lines + 1] = open
+    for i, kv in ipairs(pairs_) do
+      local k, v = kv[1], kv[2]
+      local is_last = i == #pairs_
+      if type(v) == "table" then
+        emit(v, indent + 1, k, is_last)
+      else
+        lines[#lines + 1] = ("%s  %s: %s%s"):format(pad, vim.json.encode(k), vim.json.encode(v), is_last and "" or ",")
+      end
+    end
+    lines[#lines + 1] = pad .. "}" .. comma
+  end
+  emit(style, 0, nil, true)
+  return lines
+end
+
 local targets = {
   ["extras/rex/Gruvbox Crisp Highest Contrast"] = rex(),
   ["extras/fish/gruvbox-crisp-highest-contrast.theme"] = fish(),
+  ["extras/glow/gruvbox-crisp-highest-contrast.json"] = glow(),
 }
 
 local check = arg[1] == "--check"
